@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPosts } from '../../lib/content';
+import { collectTags, tagPath } from '../../lib/posts';
+
+const tags = collectTags(await getPosts());
+---
+
+<BaseLayout title="标签" description="按标签浏览文章。">
+  <h1>标签</h1>
+  <ul class="tag-list">
+    {tags.map(({ tag, posts }) => (
+      <li><a class="tag" href={tagPath(tag)}>{tag}（{posts.length}）</a></li>
+    ))}
+  </ul>
+</BaseLayout>

@@ -1,0 +1,54 @@
+---
+title: 排版示例：标题、代码与表格
+description: 展示中英文混排、标题层级、代码高亮等效果。
+pubDate: 2026-12-20
+updatedDate: 2026-12-24
+tags: [写作, 排版]
+---
+
+export const year = 2026;
+
+这是一篇用来检查排版效果的示例文章。中文与 English 混排时，行高和字间距应当保持舒适。这个文件是 MDX，所以可以写表达式，例如当前示例写于 {year} 年。
+
+## 二级标题
+
+段落中可以使用**加粗**、*斜体*、`行内代码`和[站内链接](/blog/writing-a-new-post/)。也可以跳转到本页的[代码部分](#代码高亮)。
+
+### 三级标题
+
+- 无序列表项
+- 另一项
+  - 嵌套项
+
+1. 有序列表
+2. 第二步
+
+#### 四级标题
+
+> 好的排版让读者注意到内容，而不是排版本身。
+
+## 代码高亮
+
+```ts
+interface Post {
+  title: string;
+  tags: string[];
+}
+
+const byTag = (posts: Post[], tag: string) => posts.filter((post) => post.tags.includes(tag));
+```
+
+```bash
+npm run build && npm run preview
+```
+
+## 表格
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run dev` | 本地开发 |
+| `npm run build` | 构建静态站点 |
+
+---
+
+示例到此结束。
