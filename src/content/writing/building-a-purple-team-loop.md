@@ -5,7 +5,7 @@ tags: [Red Team, Blue Team, Detection]
 summary: Pair each offensive exercise with a detection you can test, so every lab session leaves behind something reusable.
 cover:
   src: /covers/purple-team-loop.png
-  alt: A loop connecting the stages attack, observe, detect and retest
+  alt: A loop connecting the stages attack, observe, detect, and retest
 ---
 
 Running a tool teaches you the tool. Running it while watching the logs teaches you the network.
@@ -21,7 +21,7 @@ Only test systems you own or have written permission to test. Keep targets in an
 Pick one technique and run it once, noting the start time.
 
 ```bash
-nmap -sS -p 1-1024 10.10.30.15
+sudo nmap -sS -p 1-1024 10.10.30.15
 ```
 
 ### Observe
@@ -41,7 +41,7 @@ The target's own logs may show nothing, because no connection completes.
 Write the simplest rule that would have caught it.
 
 ```text
-source opens > 20 distinct destination ports
+source sends SYN packets to > 20 distinct destination ports
 on one host within 10 seconds
 ```
 

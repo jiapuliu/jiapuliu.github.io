@@ -1,0 +1,10 @@
+---
+import { tagLabel } from '../lib/posts';
+
+interface Props {
+  tags: string[];
+}
+const { tags } = Astro.props;
+---
+
+{tags.map((tag, i) => <>{i > 0 && ' '}<span aria-hidden="true">•</span>{tagLabel(tag)}</>)}

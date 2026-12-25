@@ -16,7 +16,7 @@ Give each trust level its own VLAN and subnet. Matching the third octet to the V
 
 | VLAN | Name | Subnet | Purpose |
 | --- | --- | --- | --- |
-| 10 | `mgmt` | `10.10.10.0/24` | Switch, firewall and hypervisor management |
+| 10 | `mgmt` | `10.10.10.0/24` | Switch, firewall, and hypervisor management |
 | 20 | `trusted` | `10.10.20.0/24` | Everyday devices |
 | 30 | `lab` | `10.10.30.0/24` | Deliberately vulnerable targets |
 | 40 | `attack` | `10.10.40.0/24` | Testing workstation |
@@ -27,7 +27,7 @@ Anything that can reach a management interface can rewrite the rules that isolat
 
 ### Trunk and access ports
 
-The firewall and hypervisor links carry tagged frames. End devices get a single untagged VLAN.
+The router and hypervisor links carry tagged frames. End devices get a single untagged VLAN.
 
 #### Native VLAN
 
@@ -44,15 +44,15 @@ Start from deny and add the flows you need. Rules are evaluated on the interface
 
 ### Expressing it as nftables
 
-On a Linux router the same policy fits in one chain:
+The router here is a Linux host running `nftables`, where the same policy fits in one chain. Single quotes keep the shell away from the braces, semicolons, and double quotes.
 
 ```bash
-nft add table inet fw
-nft add chain inet fw forward '{ type filter hook forward priority 0; policy drop; }'
-nft add rule inet fw forward ct state established,related accept
-nft add rule inet fw forward iifname "vlan40" oifname "vlan30" accept
-nft add rule inet fw forward iifname "vlan20" oifname "wan0" accept
-nft add rule inet fw forward iifname "vlan30" log prefix '"lab-drop "' drop
+sudo nft 'add table inet fw'
+sudo nft 'add chain inet fw forward { type filter hook forward priority 0; policy drop; }'
+sudo nft 'add rule inet fw forward ct state established,related accept'
+sudo nft 'add rule inet fw forward iifname "vlan40" oifname "vlan30" accept'
+sudo nft 'add rule inet fw forward iifname "vlan20" oifname "wan0" accept'
+sudo nft 'add rule inet fw forward iifname "vlan30" log prefix "lab-drop " drop'
 ```
 
 ### Rules that look right but are not
@@ -66,17 +66,20 @@ A policy you have not tested is a guess. Run these from a host in the `lab` VLAN
 ### Reachability
 
 ```bash
-# Both commands should time out. 10.10.10.10 is a host in mgmt, not the router.
+# A host in mgmt, not the router itself.
 ping -c 3 -W 1 10.10.10.10
-nmap -Pn -p 22,443 10.10.20.0/24
+# One host in trusted.
+nmap -Pn -p 22,443 10.10.20.15
 ```
+
+`ping` should report 100% packet loss. `nmap` should list both ports as `filtered`: the router drops the probes silently, so no reply ever says the ports are open or closed.
 
 ### Reading the drop log
 
 #### On the router
 
 ```bash
-journalctl -k --grep 'lab-drop' --since '10 minutes ago'
+sudo journalctl -k --grep 'lab-drop' --since '10 minutes ago'
 ```
 
 Each probe above should appear with its source and destination addresses. No log line means the packet took a path you did not expect.

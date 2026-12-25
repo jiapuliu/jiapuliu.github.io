@@ -3,13 +3,17 @@ import { SITE } from '../consts';
 import { withBase } from '../lib/url';
 ---
 
-<footer class="site-footer">
-  <p>Thank You!</p>
-  <p>Additional links: <a href={withBase('/about/')}>About</a>, <a href={withBase('/#writing')}>Writing</a></p>
-  <p>
-    Contact<br />
-    <a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
-    <a href={SITE.github}>GitHub</a>
-  </p>
-  <p>{SITE.copyright}</p>
-</footer>
+<div class="site-footer">
+  <div class="grid-12">
+    <p>Thank You!</p>
+    <p>
+      Additional links: <a href={withBase('/about/')}>About</a>, <a href={withBase('/#writing')}>Writing</a>, <a href={withBase('/rss.xml')}>RSS</a>
+    </p>
+    <p>
+      Contact<br />
+      <a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+      <a href={SITE.github}>GitHub</a>
+    </p>
+    <p>{SITE.copyright}</p>
+  </div>
+</div>

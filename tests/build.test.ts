@@ -1,20 +1,32 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { buildSite, fixture, repoPosts, testDist, type Posts } from './site.ts';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
 const origin = 'https://jiapuliu.github.io';
-const builds = [
-  { base: '/', dir: join(root, '.test-dist/root') },
-  { base: '/lab/', dir: join(root, '.test-dist/sub') },
-];
-const [{ dir: outDir }] = builds;
-const slugs = readdirSync(join(root, 'src/content/writing')).map((f) => f.replace(/\.md$/, ''));
+const long = fixture('long-article');
+const dated = (date: string) => long.replace(/^date:.*$/m, `date: ${date}`);
+// Listed out of order; the comments give the expected position.
+const many: Posts = {
+  'b-post': dated('"2026-03"'), // 3
+  'a-post': dated('2026-03'), // 2
+  newest: dated('2026-11-02'), // 1
+  oldest: fixture('short-article'), // 6
+  quoted: dated("'2026-02-28'"), // 4
+  'long-article': long, // 5
+};
+const order = ['newest', 'a-post', 'b-post', 'quoted', 'long-article', 'oldest'];
 
-const read = (path: string) => readFileSync(join(outDir, path), 'utf8');
+const builds: Record<string, { posts: Posts; base: string; dir: string }> = {
+  none: { posts: {}, base: '/', dir: '' },
+  one: { posts: { only: long }, base: '/', dir: '' },
+  many: { posts: many, base: '/', dir: '' },
+  'sub-path': { posts: many, base: '/lab/', dir: '' },
+  repository: { posts: repoPosts(), base: '/', dir: '' },
+};
+
+const read = (build: string, path: string) => readFileSync(join(builds[build]!.dir, path), 'utf8');
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -22,120 +34,164 @@ const walk = (dir: string): string[] =>
   });
 const htmlFiles = (dir: string) => walk(dir).filter((f) => f.endsWith('.html'));
 const scripts = (html: string) => html.match(/<script\b/gi)?.length ?? 0;
+const textOf = (html: string) =>
+  html.replace(/<[^>]*>/g, '').replaceAll('&#38;', '&').replaceAll('&amp;', '&').replace(/[ \t\n]+/g, ' ');
 
-before(() => {
-  rmSync(join(root, '.test-dist'), { recursive: true, force: true });
-  for (const { base, dir } of builds) {
-    execFileSync(process.execPath, [join(root, 'node_modules/astro/bin/astro.mjs'), 'build', '--force', '--outDir', dir], {
-      cwd: root,
-      env: { ...process.env, BASE_PATH: base },
-      stdio: 'pipe',
-    });
-  }
-});
-
-after(() => rmSync(join(root, '.test-dist'), { recursive: true, force: true }));
-
-test('the site has exactly the PRD routes', () => {
-  assert.ok(slugs.length >= 2 && slugs.length <= 4);
-  assert.deepEqual(
-    htmlFiles(outDir).map((f) => relative(outDir, f)).sort(),
-    ['404.html', 'about/index.html', 'index.html', ...slugs.map((s) => `writing/${s}/index.html`)].sort(),
+before(async () => {
+  rmSync(testDist, { recursive: true, force: true });
+  await Promise.all(
+    Object.entries(builds).map(async ([name, build]) => {
+      build.dir = await buildSite(name, build.posts, build.base);
+    }),
   );
-  assert.equal(existsSync(join(outDir, 'rss.xml')), false);
 });
 
-test('home, about and 404 ship zero scripts; only articles have the TOC script', () => {
-  for (const page of ['index.html', 'about/index.html', '404.html']) assert.equal(scripts(read(page)), 0, page);
-  for (const slug of slugs) assert.equal(scripts(read(`writing/${slug}/index.html`)), 1, slug);
-});
+after(() => rmSync(testDist, { recursive: true, force: true }));
 
-test('home lists cards newest first, two eager covers then lazy, with dateless tags', () => {
-  const cards = [...read('index.html').matchAll(/<article class="card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-  assert.equal(cards.length, slugs.length);
-  assert.deepEqual(
-    cards.map((c) => c.match(/loading="(\w+)"/)![1]),
-    cards.map((_, i) => (i < 2 ? 'eager' : 'lazy')),
-  );
-  const dates = cards.map((card) => {
-    const slug = card.match(/href="\/writing\/([^/]+)\/"/)![1];
-    assert.match(card, />(•[^•<]+ ?)+<\/p>/);
-    assert.doesNotMatch(card, /\d{4}-\d{2}/);
-    return readFileSync(join(root, `src/content/writing/${slug}.md`), 'utf8').match(/^date: '?([\d-]+)/m)![1];
+for (const [name, build] of Object.entries(builds)) {
+  test(`${name}: exactly the expected pages, with scripts only on articles`, () => {
+    const pages = htmlFiles(build.dir).map((f) => relative(build.dir, f)).sort();
+    const articles = Object.keys(build.posts).map((slug) => `writing/${slug}/index.html`);
+    assert.deepEqual(pages, ['404.html', 'about/index.html', 'index.html', ...articles].sort());
+    for (const page of pages) assert.equal(scripts(read(name, page)), articles.includes(page) ? 1 : 0, page);
   });
-  assert.deepEqual(dates, [...dates].sort().reverse());
-});
 
-test('home header and footer carry the PRD copy', () => {
-  const html = read('index.html');
-  for (const text of [
-    'Network &#38; Security · Red Team',
-    '✺ Currently building home labs &#38; studying network security in Brisbane :)',
-    'inbox@liujiapu.com',
-    'Thank You!',
-    'Additional links:',
-    'Contact',
-    'https://github.com/jiapuliu',
-    'JiapuLiu© 2026',
-  ]) {
-    assert.ok(html.includes(text) || html.includes(text.replaceAll('&#38;', '&amp;')), text);
-  }
-});
-
-test('every page is English with the tagline and social metadata', () => {
-  for (const file of htmlFiles(outDir)) {
-    const html = readFileSync(file, 'utf8');
-    const name = relative(outDir, file);
-    assert.doesNotMatch(html, /\p{Script=Han}/u, name);
-    for (const pattern of [
-      /<html lang="en"/,
-      /<title>[^<]+<\/title>/,
-      /<meta name="description" content="[^"]+"/,
-      /property="og:title" content="[^"]+"/,
-      /property="og:image" content="https:\/\/jiapuliu\.github\.io\/[^"]+\.png"/,
-      /name="twitter:card" content="summary_large_image"/,
-      /name="twitter:image" content="https:/,
-      /fonts\.googleapis\.com\/css2\?[^"]*display=swap/,
-      /Your true origins lie hidden in the days no one saw\./,
-    ]) {
-      assert.match(html, pattern, `${name} is missing ${pattern}`);
+  test(`${name}: every page is English with landmarks, tagline and absolute social metadata`, () => {
+    for (const file of htmlFiles(build.dir)) {
+      const html = readFileSync(file, 'utf8');
+      const page = relative(build.dir, file);
+      assert.doesNotMatch(html, /\p{Script=Han}/u, page);
+      const root = `${origin}${build.base}`;
+      for (const pattern of [
+        /<html lang="en"/,
+        /<title>[^<]+<\/title>/,
+        /<meta name="description" content="[^"]+"/,
+        /property="og:title" content="[^"]+"/,
+        /name="twitter:card" content="summary_large_image"/,
+        /fonts\.googleapis\.com\/css2\?[^"]*display=swap/,
+        /<footer[^>]*>(?:(?!<\/footer>)[\s\S])*Your true origins lie hidden in the days no one saw\./,
+        /<main\b/,
+        />Skip to content</,
+        new RegExp(`property="og:url" content="${root}`),
+        new RegExp(`property="og:image" content="${root}[^"]+\\.png"`),
+        new RegExp(`name="twitter:image" content="${root}[^"]+\\.png"`),
+        new RegExp(`type="application/rss\\+xml"[^>]*href="${build.base}rss\\.xml"`),
+      ]) {
+        assert.match(html, pattern, `${page} is missing ${pattern}`);
+      }
     }
-  }
-});
+  });
 
-test('article has date line, cover, TOC, uncoloured code and adjacent navigation', () => {
-  const pages = slugs.map((slug) => read(`writing/${slug}/index.html`));
-  for (const html of pages) {
-    assert.match(html, /\d{4}-\d{2}<\/time> · •/);
-    assert.equal(html.match(/<img\b/g)?.length, 1);
-    assert.match(html, /ON THIS PAGE/i);
-    assert.match(html, /<pre><code/);
-    assert.doesNotMatch(html, /astro-code|<span style="color/);
-    assert.doesNotMatch(html, /Thank You!|Additional links/);
-    assert.match(html, /← Jiapu Liu/);
-  }
-  assert.ok(pages.some((html) => /rel="prev"/.test(html)) && pages.some((html) => /rel="next"/.test(html)));
-});
-
-for (const { base, dir } of builds) {
-  test(`links, assets and anchors resolve under base ${base}`, () => {
-    let checked = 0;
-    for (const page of htmlFiles(dir)) {
-      const pageUrl = new URL(base + relative(dir, page).replace(/index\.html$/, ''), origin);
+  test(`${name}: links, assets and anchors resolve under ${build.base}`, () => {
+    for (const page of htmlFiles(build.dir)) {
+      const pageUrl = new URL(build.base + relative(build.dir, page).replace(/index\.html$/, ''), origin);
       for (const [, raw] of readFileSync(page, 'utf8').matchAll(/\s(?:href|src)="([^"]*)"/g)) {
-        const url = new URL(raw.replaceAll('&amp;', '&').replaceAll('&#38;', '&'), pageUrl);
+        const url = new URL(raw!.replaceAll('&amp;', '&').replaceAll('&#38;', '&'), pageUrl);
         if (url.origin !== origin) continue;
-        assert.ok(url.pathname.startsWith(base), `${pageUrl.pathname}: ${raw} escapes base ${base}`);
-        let target = join(dir, decodeURIComponent(url.pathname.slice(base.length)));
+        assert.ok(url.pathname.startsWith(build.base), `${pageUrl.pathname}: ${raw} escapes ${build.base}`);
+        let target = join(build.dir, decodeURIComponent(url.pathname.slice(build.base.length)));
         if (url.pathname.endsWith('/')) target = join(target, 'index.html');
         assert.ok(existsSync(target) && statSync(target).isFile(), `${pageUrl.pathname}: broken link ${raw}`);
         if (url.hash) {
           const id = decodeURIComponent(url.hash.slice(1));
           assert.ok(readFileSync(target, 'utf8').includes(`id="${id}"`), `${pageUrl.pathname}: missing anchor ${raw}`);
         }
-        checked += 1;
       }
     }
-    assert.ok(checked > 20, `only ${checked} internal links checked`);
+  });
+
+  test(`${name}: sitemap, robots.txt and RSS use the deployed address`, () => {
+    const root = `${origin}${build.base}`;
+    const sitemap = read(name, 'sitemap-0.xml');
+    const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!).sort();
+    const articles = Object.keys(build.posts).map((slug) => `${root}writing/${slug}/`);
+    assert.deepEqual(locations, [root, `${root}about/`, ...articles].sort());
+    assert.ok(!sitemap.includes('404'));
+    assert.ok(read(name, 'sitemap-index.xml').includes(`${root}sitemap-0.xml`));
+    assert.match(read(name, 'robots.txt'), new RegExp(`^User-agent: \\*\\nAllow: /\\n\\nSitemap: ${root}sitemap-index\\.xml\\n$`));
+
+    const rss = read(name, 'rss.xml');
+    assert.match(rss, /^<\?xml/);
+    assert.ok(rss.includes(`<link>${root}</link>`));
+    const items = [...rss.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)].map((m) => m[1]!);
+    assert.deepEqual([...items].sort(), articles.sort());
   });
 }
+
+test('no articles: the home page says so and keeps its footer', () => {
+  const html = read('none', 'index.html');
+  assert.match(html, /id="writing"[\s\S]*No notes published yet\./);
+  assert.doesNotMatch(html, /class="card"/);
+  assert.match(html, /Thank You!/);
+  assert.doesNotMatch(read('many', 'index.html'), /No notes published yet/);
+});
+
+test('home: cards newest first, two eager covers then lazy, tags without dates', () => {
+  const cards = [...read('many', 'index.html').matchAll(/<article class="card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  assert.deepEqual(cards.map((c) => c.match(/href="\/writing\/([^/]+)\/"/)![1]), order);
+  assert.deepEqual(cards.map((c) => c.match(/loading="(\w+)"/)![1]), ['eager', 'eager', 'lazy', 'lazy', 'lazy', 'lazy']);
+  for (const card of cards) {
+    assert.match(textOf(card), /•/);
+    assert.doesNotMatch(card, /\d{4}-\d{2}/);
+    assert.equal(card.match(/<a\b/g)!.length, 1);
+    assert.match(card, /<h2[^>]*><a [^>]*>[^<]+<\/a><\/h2>/, 'only the title is the link text');
+  }
+  assert.match(textOf(cards[0]!), /•Red\u00A0Team •Fixture/);
+});
+
+test('home: header navigation and footer copy', () => {
+  const text = textOf(read('many', 'index.html'));
+  for (const expected of [
+    'Network & Security · Red Team',
+    '✺ Currently building home labs & studying network security in Brisbane :)',
+    'About · GitHub · inbox@liujiapu.com',
+    'Thank You!',
+    'Additional links: About, Writing, RSS',
+    'Contact',
+    'JiapuLiu© 2026',
+  ]) {
+    assert.ok(text.includes(expected), expected);
+  }
+  assert.match(read('many', 'about/index.html'), /<a [^>]*aria-current="page"[^>]*>About<\/a>/);
+});
+
+test('decorative symbols are hidden from assistive technology', () => {
+  for (const page of ['index.html', 'about/index.html', '404.html', 'writing/a-post/index.html']) {
+    const exposed = read('many', page)
+      .replace(/<head>[\s\S]*?<\/head>|<script[\s\S]*?<\/script>/g, '')
+      .replace(/<(\w+)[^>]*aria-hidden="true"[^>]*>[^<]*<\/\1>/g, '');
+    assert.doesNotMatch(exposed, /[✺•←→↑]/, page);
+  }
+});
+
+test('article: metadata, reading time and closing links', () => {
+  const html = read('many', 'writing/a-post/index.html');
+  const text = textOf(html);
+  assert.match(text, /2026-03 · \d+ min read · •Red\u00A0Team •Fixture/);
+  assert.match(html, /property="article:published_time" content="2026-03-01"/);
+  assert.match(html, /property="article:author" content="Jiapu Liu"/);
+  assert.match(text, /← All notes · About · JiapuLiu© 2026/);
+  assert.match(html, /<a [^>]*rel="prev"[^>]*href="\/writing\/b-post\/"|<a [^>]*href="\/writing\/b-post\/"[^>]*rel="prev"/);
+  assert.match(html, /rel="next"/);
+  assert.doesNotMatch(html, /Thank You!|Additional links/);
+});
+
+test('article: Markdown gains anchors, scrollable tables and focusable, uncoloured code', () => {
+  const html = read('many', 'writing/a-post/index.html');
+  assert.match(html, /<h2 id="address-plan">Address plan<a [^>]*href="#address-plan"[^>]*>/);
+  assert.match(html, /<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>/);
+  assert.match(html, /<pre tabindex="0"><code/);
+  assert.doesNotMatch(html, /astro-code|style="color/);
+  assert.match(html, /class="toc-link[^>]*>Address plan<\/a>/, 'anchors do not leak into the table of contents');
+  assert.doesNotMatch(html, />Copy</, 'no dead button without JavaScript');
+});
+
+test('RSS dates are RFC 822 and a bare month means its first day', () => {
+  const rss = read('many', 'rss.xml');
+  assert.match(rss, /<pubDate>Sun, 01 Mar 2026 00:00:00 GMT<\/pubDate>/);
+  assert.match(rss, /<pubDate>Mon, 02 Nov 2026 00:00:00 GMT<\/pubDate>/);
+});
+
+test('an unquoted date that does not exist fails the build', async () => {
+  await assert.rejects(buildSite('bad-date', { bad: dated('2026-02-31') }), /date does not exist in the calendar/);
+});

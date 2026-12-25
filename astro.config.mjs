@@ -1,6 +1,8 @@
 // @ts-check
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import { hastPlugins } from './src/lib/markdown.ts';
 
 export default defineConfig({
   // Override both to deploy somewhere else, e.g. BASE_PATH=/blog/ for a project page.
@@ -9,6 +11,9 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   integrations: [sitemap()],
-  // Code blocks are deliberately monochrome.
-  markdown: { syntaxHighlight: false },
+  markdown: {
+    // Code blocks are deliberately monochrome.
+    syntaxHighlight: false,
+    processor: satteri({ hastPlugins }),
+  },
 });

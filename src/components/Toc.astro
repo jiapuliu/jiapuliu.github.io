@@ -1,4 +1,6 @@
 ---
+// Works as a plain list of links; src/scripts/toc.ts adds the behaviour.
+// Ids here are camelCase because heading slugs never contain capitals.
 import type { TocNode } from '../lib/toc';
 import TocList from './TocList.astro';
 
@@ -9,113 +11,15 @@ const { nodes } = Astro.props;
 ---
 
 <aside class="toc-column">
-  <nav class="toc" aria-labelledby="toc-title">
-    <div class="toc-head">
-      <h2 id="toc-title">ON THIS PAGE</h2>
-      <button type="button" class="toc-toggle" aria-controls="toc-tree" aria-label="Toggle table of contents" hidden></button>
-    </div>
-    <div id="toc-tree" class="toc-scroll">
+  <nav class="toc" aria-label="On this page">
+    <h2 class="toc-head">
+      <button type="button" class="toc-toggle" aria-controls="tocPanel" aria-expanded="true" disabled>
+        <span>ON THIS PAGE</span><span class="toc-icon" aria-hidden="true"></span>
+      </button>
+    </h2>
+    <div id="tocPanel" class="toc-scroll">
       <TocList nodes={nodes} />
     </div>
+    <p class="toc-top"><a href="#pageTop"><span aria-hidden="true">↑</span> Top</a></p>
   </nav>
 </aside>
-
-<script>
-  import { activeIndex } from '../lib/toc';
-
-  const toc = document.querySelector<HTMLElement>('.toc');
-  if (toc) init(toc);
-
-  function init(toc: HTMLElement) {
-    const toggle = toc.querySelector<HTMLButtonElement>('.toc-toggle')!;
-    const scroller = toc.querySelector<HTMLElement>('.toc-scroll')!;
-    const links = [...toc.querySelectorAll<HTMLAnchorElement>('.toc-link')];
-    const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1)))!);
-    const branches = [...toc.querySelectorAll<HTMLButtonElement>('.toc-branch')];
-    const desktop = window.matchMedia('(min-width: 1024px)');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let active = -1;
-    let frame = 0;
-
-    // data-open is unset until the reader chooses; the default is open on desktop, closed below it.
-    const isOpen = () => (toc.dataset.open ? toc.dataset.open === 'true' : desktop.matches);
-    const setOpen = (open?: boolean) => {
-      if (open === undefined) delete toc.dataset.open;
-      else toc.dataset.open = String(open);
-      toggle.setAttribute('aria-expanded', String(isOpen()));
-      toggle.textContent = isOpen() ? '−' : '+';
-    };
-
-    const setBranch = (button: HTMLButtonElement, expanded: boolean) => {
-      button.setAttribute('aria-expanded', String(expanded));
-      button.closest('li')!.dataset.expanded = String(expanded);
-    };
-
-    /** Scrolls the tree only; scrollIntoView would move the page too. */
-    const reveal = (link: HTMLElement) => {
-      const box = scroller.getBoundingClientRect();
-      const item = link.getBoundingClientRect();
-      if (item.top < box.top) scroller.scrollTop -= box.top - item.top;
-      else if (item.bottom > box.bottom) scroller.scrollTop += item.bottom - box.bottom;
-    };
-
-    // Manual branch choices survive until the active section changes, because this only runs then.
-    const activate = (index: number) => {
-      active = index;
-      links.forEach((link, i) => {
-        if (i === index) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-      const current = links[index];
-      for (const button of branches) {
-        setBranch(button, !!current && button.closest('li')!.contains(current));
-      }
-      if (current) reveal(current);
-    };
-
-    const update = () => {
-      frame = 0;
-      if (!desktop.matches) return;
-      const atBottom = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      const index = activeIndex(headings.map((h) => h.getBoundingClientRect().top), atBottom);
-      if (index !== active) activate(index);
-    };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(update);
-    };
-
-    const layout = () => {
-      setOpen(undefined);
-      for (const button of branches) button.hidden = !desktop.matches;
-      activate(-1);
-      update();
-    };
-
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => setOpen(!isOpen()));
-    for (const button of branches) {
-      button.addEventListener('click', () => setBranch(button, button.getAttribute('aria-expanded') !== 'true'));
-    }
-
-    links.forEach((link, i) => {
-      link.addEventListener('click', (event) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const heading = headings[i]!;
-        // Collapse first so the scroll target is measured after the layout shift.
-        if (!desktop.matches) setOpen(false);
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-        history.replaceState(history.state, '', link.hash);
-      });
-    });
-
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    // Late images and fonts move headings without any scroll event.
-    window.addEventListener('load', schedule);
-    desktop.addEventListener('change', layout);
-    layout();
-  }
-</script>

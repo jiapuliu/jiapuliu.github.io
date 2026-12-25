@@ -1,23 +1,27 @@
 ---
 import { SITE } from '../consts';
 import { withBase } from '../lib/url';
+import Dot from './Dot.astro';
 
 interface Props {
-  /** The home page shows role and status, and its name links to About. */
-  full?: boolean;
+  current?: 'home' | 'about';
 }
-const { full = false } = Astro.props;
+const { current } = Astro.props;
 ---
 
 <header class="intro grid-12">
   <div class="intro-name">
-    <p><a href={withBase(full ? '/about/' : '/')}>{SITE.name}</a></p>
-    {full && (
+    <p><a href={withBase('/')} aria-current={current === 'home' ? 'page' : undefined}>{SITE.name}</a></p>
+    {current === 'home' && (
       <>
         <p>{SITE.role}</p>
-        <p>{SITE.status}</p>
+        <p><span aria-hidden="true">✺</span> {SITE.status}</p>
       </>
     )}
   </div>
-  <p class="intro-email"><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+  <nav class="site-nav" aria-label="Site">
+    <a href={withBase('/about/')} aria-current={current === 'about' ? 'page' : undefined}>About</a><Dot />
+    <a href={SITE.github}>GitHub</a><Dot />
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+  </nav>
 </header>

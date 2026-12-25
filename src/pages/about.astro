@@ -1,18 +1,16 @@
 ---
-import Intro from '../components/Intro.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const nodes = [
-  { node: 'edge-fw', hardware: 'Fanless x86 mini PC, 4 × 2.5 GbE', role: 'Firewall and inter-VLAN router', os: 'OPNsense' },
+  { node: 'edge-fw', hardware: 'Fanless x86 mini PC, 4 × 2.5 GbE', role: 'Firewall and inter-VLAN router', os: 'Debian and nftables' },
   { node: 'core-sw', hardware: '8-port managed switch', role: '802.1Q trunking and port mirroring', os: 'Vendor firmware' },
   { node: 'hv-01', hardware: 'Small-form-factor PC, 32 GB RAM', role: 'Attack and target virtual machines', os: 'Proxmox VE' },
-  { node: 'sensor', hardware: 'Single-board computer', role: 'Passive capture on the mirror port', os: 'Debian, tcpdump, Zeek' },
+  { node: 'sensor', hardware: 'Single-board computer', role: 'Passive capture on the mirror port', os: 'Debian, tcpdump, and Zeek' },
 ];
 ---
 
-<BaseLayout title="About" description="What these lab notes cover, the home lab they are written against, and how the site is built.">
-  <Intro slot="header" />
-  <div class="about">
+<BaseLayout current="about" title="About" description="What these lab notes cover, the home lab they are written against, and how the site is built.">
+  <div class="page about">
     <h1>About these lab notes</h1>
     <p>
       Jiapu Liu — Network &amp; Security Lab Notes is a record of reproducible home lab work: network architecture,
@@ -24,7 +22,7 @@ const nodes = [
     </p>
 
     <h2>Home lab nodes</h2>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Home lab nodes">
       <table>
         <caption>Illustrative reference configuration, not a hardware inventory.</caption>
         <thead>
@@ -41,8 +39,8 @@ const nodes = [
     <h2>Colophon</h2>
     <p>
       Built with Astro as a static site and hosted on GitHub Pages. Articles are Markdown files. Set in Inter Tight,
-      Inter, DM Mono and Libre Baskerville, served by Google Fonts. Only article pages run JavaScript, for the table of
-      contents.
+      Inter, DM Mono, and Libre Baskerville, served by Google Fonts. Only article pages run JavaScript, for the table
+      of contents and copy buttons.
     </p>
   </div>
 </BaseLayout>

@@ -5,9 +5,11 @@ Static [Astro](https://astro.build) site published at <https://jiapuliu.github.i
 | Route | Layout | Client JavaScript |
 | --- | --- | --- |
 | `/` | `BaseLayout` | none |
-| `/writing/<slug>/` | `ArticleLayout` | table of contents only |
+| `/writing/<slug>/` | `ArticleLayout` | one script: table of contents and copy buttons |
 | `/about/` | `BaseLayout` | none |
 | `/404` | `BaseLayout` | none |
+
+`/rss.xml`, `/robots.txt`, and the sitemap are generated at build time.
 
 ## Develop
 
@@ -18,8 +20,8 @@ npm ci
 npm run dev           # http://localhost:4321
 npm run build         # writes dist/
 npm run lint          # ESLint + astro check
-npm test              # unit tests + root and sub-path builds
-npm run test:browser  # layout and TOC checks, needs Google Chrome
+npm test              # unit tests + builds with 0, 1, and 6 articles and under a sub-path
+npm run test:browser  # layout, TOC, and accessibility checks; needs Google Chrome
 ```
 
 ## Write an article
@@ -33,7 +35,7 @@ date: 2026-12-18                           # YYYY-MM or YYYY-MM-DD, shown as YYY
 tags: [VLAN, Firewall]                     # at least one
 summary: Used on the home page card and as the meta description.
 cover:
-  src: /covers/vlan-segmentation.png       # 2:1, PNG or JPEG so social previews work
+  src: /covers/vlan-segmentation.png       # 2:1 PNG, JPEG, or WebP
   alt: What the picture shows
   # width: 1200
   # height: 600
@@ -41,9 +43,9 @@ cover:
 ```
 
 - Start headings at `##`. `##` to `####` form the table of contents.
-- There is no draft flag: every file is published, and unknown fields fail the build.
+- There is no draft flag: every file is published, and unknown fields or impossible dates fail the build.
+- Having no articles is fine: the home page then says that nothing is published yet.
 - Link between articles with relative paths (`../other-slug/`) so sub-path deployments keep working.
-- Cards crop covers to 12:5 on wide screens, so keep important content away from the top and bottom edges.
 
 ## Deploy
 

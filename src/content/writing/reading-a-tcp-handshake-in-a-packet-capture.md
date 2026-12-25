@@ -5,7 +5,7 @@ tags: [Packet Capture, Forensics]
 summary: Capture the right traffic with tcpdump, then use flags and sequence numbers to tell an open port from a closed or filtered one.
 cover:
   src: /covers/tcp-handshake.png
-  alt: Sequence diagram of the SYN, SYN-ACK and ACK packets between two hosts
+  alt: Sequence diagram of the SYN, SYN-ACK, and ACK packets between two hosts
 ---
 
 Most network forensics starts with one question: did the connection happen? The first three packets usually answer it.
@@ -43,7 +43,7 @@ The acknowledgement number in step 2 is the client's initial sequence number plu
 
 #### Relative numbering
 
-Analysis tools usually show sequence numbers relative to the start of the stream. Add `-S` to `tcpdump` to see absolute values.
+Analysis tools usually show sequence numbers relative to the start of the stream. `tcpdump` does the same unless you pass `-S`.
 
 ## When it does not complete
 
@@ -57,4 +57,4 @@ tcpdump -nn -r working.pcap 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0'
 
 ## What to record
 
-Note the capture point, interface, filter and time source. Without them a later reader cannot tell absent traffic from uncaptured traffic.
+Note the capture point, interface, filter, and time source. Without them a later reader cannot tell absent traffic from uncaptured traffic.

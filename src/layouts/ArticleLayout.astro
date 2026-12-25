@@ -1,11 +1,14 @@
 ---
-// The only layout with client JavaScript (the table of contents).
+// The only layout with client JavaScript: the table of contents and copy buttons.
+import Dot from '../components/Dot.astro';
 import Head from '../components/Head.astro';
+import SkipLink from '../components/SkipLink.astro';
 import Tagline from '../components/Tagline.astro';
+import Tags from '../components/Tags.astro';
 import Toc from '../components/Toc.astro';
 import { SITE } from '../consts';
 import type { Post } from '../lib/content';
-import { displayDate, formatTags } from '../lib/posts';
+import { displayDate, readingMinutes } from '../lib/posts';
 import { buildToc, type Heading } from '../lib/toc';
 import { withBase } from '../lib/url';
 
@@ -24,33 +27,58 @@ const toc = buildToc(headings);
 <!doctype html>
 <html lang="en">
   <Head title={title} description={summary} type="article" image={cover} publishedTime={date} tags={tags} />
-  <body class="article-page">
+  <body class="article-page" id="pageTop">
+    <SkipLink target="article-body" />
     <header class="topbar">
-      <a href={withBase('/')}>← {SITE.name}</a>
+      <a href={withBase('/')}><span aria-hidden="true">←</span> {SITE.name}</a>
       <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
     </header>
     <main class="article-main">
       <article class="reading">
         <header class="article-header">
           <h1>{title}</h1>
-          <p class="article-meta"><time datetime={date}>{displayDate(date)}</time> · {formatTags(tags)}</p>
+          <p class="article-meta">
+            <time datetime={date}>{displayDate(date)}</time><Dot />{readingMinutes(post.body ?? '')} min read<Dot /><Tags tags={tags} />
+          </p>
           <img class="article-cover" src={withBase(cover.src)} alt={cover.alt} width={cover.width} height={cover.height} />
         </header>
         {toc.length > 0 && <Toc nodes={toc} />}
-        <div class="article-body">
+        <div class="article-body" id="article-body" tabindex="-1">
           <div class="prose">
             <slot />
           </div>
           {(previous || next) && (
-            <nav class="adjacent" aria-label="Adjacent articles">
-              {previous && <a rel="prev" href={withBase(`/writing/${previous.id}/`)}><span>← Previous</span>{previous.data.title}</a>}
-              {next && <a class="next" rel="next" href={withBase(`/writing/${next.id}/`)}><span>Next →</span>{next.data.title}</a>}
+            <nav class="adjacent" aria-label="Adjacent notes">
+              {previous && (
+                <a rel="prev" href={withBase(`/writing/${previous.id}/`)}>
+                  <span class="adjacent-meta"><span aria-hidden="true">←</span> Older<Dot />{displayDate(previous.data.date)}</span>
+                  <span class="adjacent-title">{previous.data.title}</span>
+                </a>
+              )}
+              {next && (
+                <a class="next" rel="next" href={withBase(`/writing/${next.id}/`)}>
+                  <span class="adjacent-meta">{displayDate(next.data.date)}<Dot />Newer <span aria-hidden="true">→</span></span>
+                  <span class="adjacent-title">{next.data.title}</span>
+                </a>
+              )}
             </nav>
           )}
-          <footer class="article-footer"><p>{SITE.copyright}</p></footer>
+          <p class="article-footer">
+            <a href={withBase('/#writing')}><span aria-hidden="true">←</span> All notes</a><Dot />
+            <a href={withBase('/about/')}>About</a><Dot />{SITE.copyright}
+          </p>
         </div>
       </article>
     </main>
-    <Tagline />
+    <footer class="page-footer"><Tagline /></footer>
+    <script>
+      import { initCopy } from '../scripts/copy';
+      import { initToc } from '../scripts/toc';
+
+      const prose = document.querySelector<HTMLElement>('.prose')!;
+      const toc = document.querySelector<HTMLElement>('.toc');
+      if (toc) initToc(toc, prose);
+      initCopy(prose);
+    </script>
   </body>
 </html>

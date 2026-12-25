@@ -1,25 +1,31 @@
 ---
 // Zero client JavaScript: nothing used by this layout may contain a <script>.
 import Head, { type Props as HeadProps } from '../components/Head.astro';
+import Intro from '../components/Intro.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import SkipLink from '../components/SkipLink.astro';
 import Tagline from '../components/Tagline.astro';
 
 interface Props extends HeadProps {
+  current?: 'home' | 'about';
   footer?: boolean;
 }
 
-const { footer = true, ...head } = Astro.props;
+const { current, footer = true, ...head } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <Head {...head} />
   <body class="base">
-    <slot name="header" />
-    <main>
+    <SkipLink target="content" />
+    <Intro current={current} />
+    <main id="content" tabindex="-1">
       <slot />
     </main>
-    {footer && <SiteFooter />}
-    <Tagline />
+    <footer class="page-footer">
+      {footer && <SiteFooter />}
+      <Tagline />
+    </footer>
   </body>
 </html>
