@@ -6,4 +6,3 @@ dist/
 .env
 .env.*
 .DS_Store
-src/content/blog/zz-test-draft-fixture.md

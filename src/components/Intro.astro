@@ -1,0 +1,23 @@
+---
+import { SITE } from '../consts';
+import { withBase } from '../lib/url';
+
+interface Props {
+  /** The home page shows role and status, and its name links to About. */
+  full?: boolean;
+}
+const { full = false } = Astro.props;
+---
+
+<header class="intro grid-12">
+  <div class="intro-name">
+    <p><a href={withBase(full ? '/about/' : '/')}>{SITE.name}</a></p>
+    {full && (
+      <>
+        <p>{SITE.role}</p>
+        <p>{SITE.status}</p>
+      </>
+    )}
+  </div>
+  <p class="intro-email"><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+</header>

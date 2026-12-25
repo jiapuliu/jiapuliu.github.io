@@ -1,0 +1,15 @@
+---
+import { SITE } from '../consts';
+import { withBase } from '../lib/url';
+---
+
+<footer class="site-footer">
+  <p>Thank You!</p>
+  <p>Additional links: <a href={withBase('/about/')}>About</a>, <a href={withBase('/#writing')}>Writing</a></p>
+  <p>
+    Contact<br />
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+    <a href={SITE.github}>GitHub</a>
+  </p>
+  <p>{SITE.copyright}</p>
+</footer>

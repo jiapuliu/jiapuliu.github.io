@@ -1,0 +1,32 @@
+---
+import type { TocNode } from '../lib/toc';
+
+interface Props {
+  nodes: TocNode[];
+  id?: string;
+}
+const { nodes, id } = Astro.props;
+---
+
+<ul id={id}>
+  {nodes.map((node) => (
+    <li>
+      <div class="toc-row">
+        <a class={`toc-link toc-depth-${node.depth}`} href={`#${node.slug}`}>{node.text}</a>
+        {node.children.length > 0 && (
+          <button
+            type="button"
+            class="toc-branch"
+            aria-controls={`toc-${node.slug}`}
+            aria-expanded="true"
+            aria-label={`Toggle subsections of ${node.text}`}
+            hidden
+          >
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" /></svg>
+          </button>
+        )}
+      </div>
+      {node.children.length > 0 && <Astro.self nodes={node.children} id={`toc-${node.slug}`} />}
+    </li>
+  ))}
+</ul>

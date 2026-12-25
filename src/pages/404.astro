@@ -1,9 +1,13 @@
 ---
+import Intro from '../components/Intro.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/url';
 ---
 
-<BaseLayout title="页面不存在" description="没有找到你访问的页面。" noindex>
-  <h1>404：页面不存在</h1>
-  <p>链接可能已经失效，或地址输入有误。</p>
-  <p><a href="/">返回首页</a> · <a href="/blog/">浏览全部文章</a></p>
+<BaseLayout title="Page not found" description="The page you requested does not exist." footer={false} noindex>
+  <Intro slot="header" />
+  <div class="not-found">
+    <h1>404 — Page not found</h1>
+    <p><a href={withBase('/')}>Return to the home page</a></p>
+  </div>
 </BaseLayout>

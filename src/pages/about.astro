@@ -1,0 +1,48 @@
+---
+import Intro from '../components/Intro.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const nodes = [
+  { node: 'edge-fw', hardware: 'Fanless x86 mini PC, 4 × 2.5 GbE', role: 'Firewall and inter-VLAN router', os: 'OPNsense' },
+  { node: 'core-sw', hardware: '8-port managed switch', role: '802.1Q trunking and port mirroring', os: 'Vendor firmware' },
+  { node: 'hv-01', hardware: 'Small-form-factor PC, 32 GB RAM', role: 'Attack and target virtual machines', os: 'Proxmox VE' },
+  { node: 'sensor', hardware: 'Single-board computer', role: 'Passive capture on the mirror port', os: 'Debian, tcpdump, Zeek' },
+];
+---
+
+<BaseLayout title="About" description="What these lab notes cover, the home lab they are written against, and how the site is built.">
+  <Intro slot="header" />
+  <div class="about">
+    <h1>About these lab notes</h1>
+    <p>
+      Jiapu Liu — Network &amp; Security Lab Notes is a record of reproducible home lab work: network architecture,
+      firewall and VLAN isolation policy, packet capture and forensics, and red versus blue team exercises.
+    </p>
+    <p>
+      Every exercise is meant to be run on equipment you own or are explicitly authorised to test. Notes favour exact
+      commands and expected results over commentary.
+    </p>
+
+    <h2>Home lab nodes</h2>
+    <div class="table-scroll">
+      <table>
+        <caption>Illustrative reference configuration, not a hardware inventory.</caption>
+        <thead>
+          <tr><th scope="col">Node</th><th scope="col">Hardware</th><th scope="col">Role</th><th scope="col">Software</th></tr>
+        </thead>
+        <tbody>
+          {nodes.map((n) => (
+            <tr><th scope="row"><code>{n.node}</code></th><td>{n.hardware}</td><td>{n.role}</td><td>{n.os}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Colophon</h2>
+    <p>
+      Built with Astro as a static site and hosted on GitHub Pages. Articles are Markdown files. Set in Inter Tight,
+      Inter, DM Mono and Libre Baskerville, served by Google Fonts. Only article pages run JavaScript, for the table of
+      contents.
+    </p>
+  </div>
+</BaseLayout>

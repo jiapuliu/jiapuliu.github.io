@@ -1,32 +1,36 @@
 ---
-import PostList from '../components/PostList.astro';
+import Intro from '../components/Intro.astro';
 import { SITE } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getPosts } from '../lib/content';
-import { collectTags, tagPath } from '../lib/posts';
+import { formatTags } from '../lib/posts';
+import { withBase } from '../lib/url';
 
 const posts = await getPosts();
-const tags = collectTags(posts);
 ---
 
 <BaseLayout>
-  <section class="hero">
-    <h1>{SITE.title}</h1>
-    <p>{SITE.description}</p>
-    <p><a href="/rss.xml">通过 RSS 订阅</a></p>
-  </section>
-
-  <section aria-labelledby="latest">
-    <h2 id="latest">最新文章</h2>
-    <PostList posts={posts.slice(0, 5)} headingLevel={3} />
-    <p><a href="/blog/">查看全部文章 →</a></p>
-  </section>
-
-  <section aria-labelledby="home-tags">
-    <h2 id="home-tags">标签</h2>
-    <ul class="tag-list">
-      {tags.map(({ tag }) => <li><a class="tag" href={tagPath(tag)}>{tag}</a></li>)}
-    </ul>
-    <p><a href="/tags/">全部标签 →</a></p>
+  <Intro slot="header" full />
+  <h1 class="visually-hidden">{SITE.title}</h1>
+  <section id="writing" class="cards" aria-label="Writing">
+    {posts.map(({ id, data }, index) => (
+      <article class="card">
+        <a href={withBase(`/writing/${id}/`)}>
+          <img
+            src={withBase(data.cover.src)}
+            alt={data.cover.alt}
+            width={data.cover.width}
+            height={data.cover.height}
+            loading={index < 2 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+          <div class="card-text">
+            <h2>{data.title}</h2>
+            <p class="card-tags">{formatTags(data.tags)}</p>
+            <p class="card-summary">{data.summary}</p>
+          </div>
+        </a>
+      </article>
+    ))}
   </section>
 </BaseLayout>

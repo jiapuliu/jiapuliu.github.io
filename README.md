@@ -1,46 +1,53 @@
-# jiapuliu.github.io
+# Jiapu Liu — Network & Security Lab Notes
 
-个人博客，使用 [Astro](https://astro.build) 生成静态站点：<https://jiapuliu.github.io>
+Static [Astro](https://astro.build) site published at <https://jiapuliu.github.io>.
 
-## 本地开发
+| Route | Layout | Client JavaScript |
+| --- | --- | --- |
+| `/` | `BaseLayout` | none |
+| `/writing/<slug>/` | `ArticleLayout` | table of contents only |
+| `/about/` | `BaseLayout` | none |
+| `/404` | `BaseLayout` | none |
 
-需要 Node.js 24（见 `.nvmrc`）。
+## Develop
+
+Node.js 24 (see `.nvmrc`).
 
 ```bash
 npm ci
-npm run dev      # http://localhost:4321
+npm run dev           # http://localhost:4321
+npm run build         # writes dist/
+npm run lint          # ESLint + astro check
+npm test              # unit tests + root and sub-path builds
+npm run test:browser  # layout and TOC checks, needs Google Chrome
 ```
 
-## 写文章
+## Write an article
 
-在 `src/content/blog/` 下新建 `.md` 或 `.mdx` 文件（不支持子目录），文件名即网址：`hello.md` → `/blog/hello/`。
+Add `src/content/writing/<slug>.md` (top level only). Put its cover in `public/covers/`.
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `title` | 是 | 标题 |
-| `description` | 是 | 摘要，用于列表、SEO 和 RSS |
-| `pubDate` | 是 | `YYYY-MM-DD`，不要加引号 |
-| `updatedDate` | 否 | 不早于 `pubDate` |
-| `tags` | 否 | 数组；不能含 `/ \ ? # %`，大小写须统一 |
-| `draft` | 否 | `true` 时仅本地开发可见 |
-
-未知字段会导致构建失败，以便发现拼写错误。未来日期的文章不会被延后发布。
-公开仓库中的草稿源文件任何人都能看到。
-
-## 检查、构建、测试
-
-```bash
-npm run check    # Astro / TypeScript 类型检查
-npm run build    # 输出到 dist/
-npm run preview  # 预览构建结果
-npm test         # 单元测试 + 独立构建到 .test-dist/ 并验证产物
+```yaml
+---
+title: Segmenting a Home Lab with VLANs    # English
+date: 2026-12-18                           # YYYY-MM or YYYY-MM-DD, shown as YYYY-MM
+tags: [VLAN, Firewall]                     # at least one
+summary: Used on the home page card and as the meta description.
+cover:
+  src: /covers/vlan-segmentation.png       # 2:1, PNG or JPEG so social previews work
+  alt: What the picture shows
+  # width: 1200
+  # height: 600
+---
 ```
 
-`npm test` 会临时写入一篇草稿用于验证草稿过滤，结束后删除；运行测试时不要同时运行 `npm run dev`。
+- Start headings at `##`. `##` to `####` form the table of contents.
+- There is no draft flag: every file is published, and unknown fields fail the build.
+- Link between articles with relative paths (`../other-slug/`) so sub-path deployments keep working.
+- Cards crop covers to 12:5 on wide screens, so keep important content away from the top and bottom edges.
 
-## 部署
+## Deploy
 
-推送到 `main` 后，`.github/workflows/deploy.yml` 会检查、测试、构建并发布到 GitHub Pages。
-首次部署前，需在仓库 **Settings → Pages → Source** 中选择 **GitHub Actions**。
+Pushing to `main` runs `.github/workflows/deploy.yml`. Set **Settings → Pages → Source** to **GitHub Actions** first.
+To host under a sub-path, build with `BASE_PATH=/name/` and, for another domain, `SITE_URL=https://example.com`.
 
-站点名称和简介在 `src/consts.ts` 中修改。
+Site copy lives in `src/consts.ts`; the About page hardware table in `src/pages/about.astro` is illustrative.
