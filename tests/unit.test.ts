@@ -82,6 +82,7 @@ test('rawDate reads the date as written, before YAML can roll it over', () => {
   assert.equal(rawDate('---\ntitle: A\ndate: 2026-02-31\n---\ndate: 1999-01-01'), '2026-02-31');
   assert.equal(rawDate('---\r\ndate: "2026-03" # month\r\n---\r\n'), '2026-03');
   assert.equal(rawDate('---\ntitle: A\n---\ndate: 1999-01-01'), undefined);
+  assert.equal(rawDate('\uFEFF---\ndate: 2026-02-31\n---\n'), '2026-02-31', 'with a byte order mark');
 });
 
 test('schema reports an invalid Date instead of throwing', () => {

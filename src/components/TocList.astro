@@ -17,7 +17,7 @@ const { nodes, id } = Astro.props;
           <button
             type="button"
             class="toc-branch"
-            aria-controls={`toc-branch-list-${node.slug}`}
+            aria-controls={`tocBranch-${node.slug}`}
             aria-expanded="true"
             aria-label={`Toggle subsections of ${node.text}`}
             hidden
@@ -26,7 +26,7 @@ const { nodes, id } = Astro.props;
           </button>
         )}
       </div>
-      {node.children.length > 0 && <Astro.self nodes={node.children} id={`toc-branch-list-${node.slug}`} />}
+      {node.children.length > 0 && <Astro.self nodes={node.children} id={`tocBranch-${node.slug}`} />}
     </li>
   ))}
 </ul>

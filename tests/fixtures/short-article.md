@@ -24,6 +24,10 @@ Named like an unprefixed table of contents id.
 
 One paragraph.
 
+## Article body
+
+Named like the skip link target.
+
 ## Second part
 
 One paragraph.

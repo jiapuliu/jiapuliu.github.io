@@ -28,7 +28,7 @@ const toc = buildToc(headings);
 <html lang="en">
   <Head title={title} description={summary} type="article" image={cover} publishedTime={date} tags={tags} />
   <body class="article-page" id="pageTop">
-    <SkipLink target="article-body" />
+    <SkipLink target="articleBody" />
     <header class="topbar">
       <a href={withBase('/')}><span aria-hidden="true">←</span> {SITE.name}</a>
       <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
@@ -43,7 +43,7 @@ const toc = buildToc(headings);
           <img class="article-cover" src={withBase(cover.src)} alt={cover.alt} width={cover.width} height={cover.height} />
         </header>
         {toc.length > 0 && <Toc nodes={toc} />}
-        <div class="article-body" id="article-body" tabindex="-1">
+        <div class="article-body" id="articleBody" tabindex="-1">
           <div class="prose">
             <slot />
           </div>

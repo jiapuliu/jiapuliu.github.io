@@ -10,7 +10,7 @@ interface Props {
 const { nodes } = Astro.props;
 ---
 
-<aside class="toc-column">
+<div class="toc-column">
   <nav class="toc" aria-label="On this page">
     <h2 class="toc-head">
       <button type="button" class="toc-toggle" aria-controls="tocPanel" aria-expanded="true" disabled>
@@ -22,4 +22,4 @@ const { nodes } = Astro.props;
     </div>
     <p class="toc-top"><a href="#pageTop"><span aria-hidden="true">↑</span> Top</a></p>
   </nav>
-</aside>
+</div>

@@ -82,6 +82,13 @@ for (const [name, build] of Object.entries(builds)) {
     }
   });
 
+  test(`${name}: no page repeats an id`, () => {
+    for (const file of htmlFiles(build.dir)) {
+      const ids = [...readFileSync(file, 'utf8').matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
+      assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], relative(build.dir, file));
+    }
+  });
+
   test(`${name}: links, assets and anchors resolve under ${build.base}`, () => {
     for (const page of htmlFiles(build.dir)) {
       const pageUrl = new URL(build.base + relative(build.dir, page).replace(/index\.html$/, ''), origin);
@@ -193,5 +200,7 @@ test('RSS dates are RFC 822 and a bare month means its first day', () => {
 });
 
 test('an unquoted date that does not exist fails the build', async () => {
-  await assert.rejects(buildSite('bad-date', { bad: dated('2026-02-31') }), /date does not exist in the calendar/);
+  const bad = dated('2026-02-31');
+  await assert.rejects(buildSite('bad-date', { bad }), /date does not exist in the calendar/);
+  await assert.rejects(buildSite('bad-date-bom', { bad: `\uFEFF${bad}` }), /date does not exist in the calendar/);
 });

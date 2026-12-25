@@ -53,13 +53,15 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
 ::selection { background: var(--selection-bg); color: #000000; }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* Skip link targets: focus only moves the reading position. */
-:is(#content, #article-body):focus { outline: none; }
+:is(#content, #articleBody):focus { outline: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; z-index: 1; top: 0; left: var(--side); padding: 6px 10px; background: var(--color-bg); line-height: 1.5; }
 .skip-link:not(:focus) { clip-path: inset(50%); }
 .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 14px; }
 /* Vertical padding on inline links enlarges the target without moving any text. */
-:is(.site-nav, .site-footer, .topbar, .article-footer, .toc-top) a { padding-block: 5px; }
+:is(.site-nav, .topbar, .article-footer, .toc-top) a { padding-block: 5px; }
+/* 25px tall on 25.75px lines, so stacked targets reach 24px without overlapping. */
+.site-footer a { padding-block: 4px; }
 
 /* The tagline sits as far from the bottom edge as the first line sits from the top. */
 .page-footer { margin-top: auto; }
@@ -80,6 +82,7 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
 .intro-name a { color: #000000; font-weight: 500; }
 .site-nav { grid-column: 7 / span 6; }
 .site-nav a { color: #000000; }
+.site-nav a[aria-current='page'] { color: var(--muted); text-decoration: none; }
 
 #writing { padding: 0 var(--side); scroll-margin-top: var(--top-inset); }
 .empty { color: var(--muted); line-height: 1.5; }
@@ -97,7 +100,7 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
 .card-tags { margin-top: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
 .card-summary { margin-top: 12px; color: var(--summary); font-size: 14.5px; line-height: 1.55; }
 
-.site-footer { margin-top: 64px; padding: 0 var(--side); line-height: 1.7; }
+.site-footer { margin-top: 64px; padding: 0 var(--side); line-height: 1.85; }
 .site-footer .grid-12 { row-gap: 20px; padding-top: 24px; border-top: 1px solid var(--hairline); }
 .site-footer p { grid-column: span 3; }
 
@@ -107,13 +110,13 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
 .about h1 { margin-bottom: 20px; font-size: 24px; line-height: 32px; }
 .about h2 { margin: 40px 0 14px; font-family: var(--font-display); font-size: 18px; line-height: 26px; letter-spacing: -0.01em; }
 .about p { margin-bottom: 16px; }
+.about .table-note { margin-bottom: 8px; color: var(--muted); font-size: 14px; }
 .about code { font-family: var(--font-mono); font-size: 0.9em; font-weight: 500; white-space: nowrap; }
 .not-found h1 { margin-bottom: 16px; font-size: 24px; line-height: 32px; }
 
 /* ---------- Tables: horizontal rules only ---------- */
 .table-scroll { margin-bottom: 24px; overflow-x: auto; }
 .table-scroll table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; }
-.table-scroll caption { margin-bottom: 8px; color: var(--muted); text-align: left; }
 .table-scroll :is(th, td) { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
 .table-scroll thead th { border-bottom-color: var(--ink); }
 
@@ -124,7 +127,7 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 4px 14px;
+  gap: 12px 14px;
   min-height: 60px;
   padding: var(--top-inset) var(--side) 0;
 }
@@ -147,7 +150,7 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
 .article-cover { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; margin-bottom: 40px; }
 
 .prose { font-size: 15px; line-height: 1.7; overflow-wrap: break-word; }
-.prose > :is(p, ul, ol, blockquote) { max-width: 66ch; }
+.prose > :is(p, ul, ol, blockquote) { max-width: 680px; }
 .prose > :first-child { margin-top: 0; }
 .prose :is(h2, h3, h4) { font-family: var(--font-display); scroll-margin-top: 24px; }
 .prose h2 { margin: 64px 0 18px; font-size: 24px; line-height: 32px; letter-spacing: -0.015em; }
@@ -176,10 +179,12 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
   font-size: 0.85em;
   font-weight: 500;
 }
+/* Tables are already quiet; a boxed background in every cell is not. */
+.prose table code { padding: 0; border: 0; background: none; }
 .code-block { position: relative; margin-bottom: 24px; }
 .prose pre { margin: 0; padding: 20px 24px; overflow-x: auto; background: var(--code-bg); color: var(--code-text); font-size: 13.5px; line-height: 1.65; }
 /* Right padding lets the end of a long line scroll clear of the copy button. */
-.prose pre code { display: inline-block; padding-right: 48px; font-weight: 400; }
+.prose pre code { display: inline-block; padding-right: 56px; font-weight: 400; }
 /* Covers exactly the first line of code, so scrolled text never shows through it. */
 .copy {
   position: absolute;
@@ -278,7 +283,7 @@ a:hover { font-style: italic; text-decoration-color: currentColor; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .table-scroll table { min-width: 520px; }
   .adjacent { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .adjacent .next { grid-column: 1; }
+  .adjacent .next { grid-column: 1; text-align: left; }
 }
 
 @media (width <= 600px) {

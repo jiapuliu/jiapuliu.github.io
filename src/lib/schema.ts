@@ -38,6 +38,6 @@ export const postSchema = z.strictObject({
  * without complaint, so the schema has to see the source text to reject it.
  */
 export function rawDate(markdown: string): string | undefined {
-  const frontmatter = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+  const frontmatter = markdown.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/)?.[1];
   return frontmatter?.match(/^date:[ \t]*(['"]?)([^'"#\r\n]+)\1/m)?.[2]?.trim();
 }

@@ -78,8 +78,11 @@ export function initToc(toc: HTMLElement, prose: HTMLElement) {
       landedAt = window.scrollY;
     }, delay);
   };
-  const interrupt = () => {
+  const interrupt = (event: Event) => {
     if (!locked) return;
+    // Pressing another entry starts a new jump; it is not the reader taking over the scroll.
+    const pressed = event.type === 'pointerdown' || event.type === 'touchstart';
+    if (pressed && event.target instanceof Node && toc.contains(event.target)) return;
     clearTimeout(settleTimer);
     locked = false;
     schedule();
@@ -138,7 +141,7 @@ export function initToc(toc: HTMLElement, prose: HTMLElement) {
   // Short delay rather than immediate: a second click can end the first animation.
   document.addEventListener('scrollend', () => locked && settleAfter(50));
   for (const type of ['wheel', 'touchstart', 'pointerdown']) window.addEventListener(type, interrupt, { passive: true });
-  window.addEventListener('keydown', (event) => INTERRUPTING_KEYS.has(event.key) && interrupt());
+  window.addEventListener('keydown', (event) => INTERRUPTING_KEYS.has(event.key) && interrupt(event));
   window.addEventListener('resize', schedule);
   // Late images and fonts move headings without any scroll event.
   window.addEventListener('load', schedule);

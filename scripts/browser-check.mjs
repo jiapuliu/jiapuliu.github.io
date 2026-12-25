@@ -162,7 +162,7 @@ try {
       };
     })()`);
   const pages = ['/', '/about/', '/404.html', ...Object.keys(posts).map((slug) => `/writing/${slug}/`)];
-  for (const width of [1920, 1440, 1280, 1200, 1100, 1024, 1023, 768, 640, 390, 320]) {
+  for (const width of [1920, 1440, 1280, 1200, 1199, 1100, 1024, 1023, 768, 640, 390, 320]) {
     await check(`layout: ${width}px has no overflow and symmetric insets on every page, with and without articles`, async () => {
       for (const [site, path] of [...pages.map((p) => [full, p]), [empty, '/']]) {
         await open(path, width, 800, site);
@@ -177,7 +177,7 @@ try {
   }
 
   await check('layout: articles, About and 404 share the third-column axis', async () => {
-    for (const [width, x] of [[1920, 331], [1440, 251], [1280, 224], [1100, 13]]) {
+    for (const [width, x] of [[1920, 331], [1440, 251], [1280, 224], [1200, 211], [1199, 13], [1100, 13]]) {
       for (const [path, selector] of [[LONG, 'h1'], ['/about/', '.about'], ['/404.html', '.not-found']]) {
         await open(path, width);
         near(await js(`document.querySelector('${selector}').getBoundingClientRect().left`), x, `${path} @${width}`);
@@ -198,7 +198,7 @@ try {
     assert.equal(m.code.width, 820);
     assert.equal(m.table.width, 820);
     assert.equal(m.cover.width, 820);
-    assert.ok(m.p.width >= 580 && m.p.width <= 680, `text width ${m.p.width}`);
+    assert.equal(m.p.width, 680);
     assert.ok(m.p.left === m.code.left && m.p.left === m.cover.left);
   });
 
@@ -244,7 +244,7 @@ try {
   });
 
   await check('a11y: the first Tab reaches a skip link that moves focus past the header', async () => {
-    for (const [path, id] of [['/', 'content'], ['/404.html', 'content'], [LONG, 'article-body']]) {
+    for (const [path, id] of [['/', 'content'], ['/404.html', 'content'], [LONG, 'articleBody']]) {
       await open(path, 1440);
       await key('Tab', 9);
       const link = await js(`(() => { const e = document.activeElement; return { text: e.textContent, clip: getComputedStyle(e).clipPath }; })()`);
@@ -261,6 +261,36 @@ try {
     assert.equal(await js(`document.querySelector('.toc-link').offsetHeight === 0`), true);
   });
 
+  await check('a11y: stacked footer links are 24px targets that never overlap', async () => {
+    for (const width of [1440, 390]) {
+      await open('/', width);
+      const boxes = await js(`[...document.querySelectorAll('.site-footer a')].map((a) => a.getBoundingClientRect().toJSON())`);
+      for (const [i, a] of boxes.entries()) {
+        assert.ok(a.height >= 24, `@${width}: ${a.height}px tall`);
+        for (const b of boxes.slice(i + 1)) {
+          assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `@${width}: ${a.top}-${a.bottom} overlaps ${b.top}-${b.bottom}`);
+        }
+      }
+    }
+  });
+
+  await check('about: the table note is fully visible on mobile and describes the table', async () => {
+    await open('/about/', 390);
+    const m = await js(`(() => {
+      const table = document.querySelector('.about table');
+      const note = document.getElementById(table.getAttribute('aria-describedby'));
+      if (!note) return null;
+      const range = document.createRange();
+      range.selectNodeContents(note);
+      const r = range.getBoundingClientRect();
+      return { text: note.textContent.trim(), left: r.left, right: r.right, scrolls: !!note.closest('.table-scroll') };
+    })()`);
+    assert.ok(m, 'the table has no description');
+    assert.equal(m.text, 'Illustrative reference configuration, not a hardware inventory.');
+    assert.ok(m.left >= 10 && m.right <= 380 && !m.scrolls, JSON.stringify(m));
+    await shot('about-390');
+  });
+
   await check('article: wide tables scroll inside their wrapper on mobile', async () => {
     await open(LONG, 390);
     const m = await js(`(() => { const w = document.querySelector('.table-scroll'); const t = w.querySelector('table'); return { scrolls: w.scrollWidth > w.clientWidth, table: t.offsetWidth, display: getComputedStyle(t).display }; })()`);
@@ -269,7 +299,7 @@ try {
 
   await check('article: the end of a long code line scrolls clear of the Copy button', async () => {
     await open(LONG, 390);
-    const gap = await js(`(() => { const pre = document.querySelector('.code-block pre'); pre.scrollLeft = 1e5; const range = document.createRange(); range.selectNodeContents(pre.querySelector('code')); return document.querySelector('.copy').getBoundingClientRect().left - Math.max(...[...range.getClientRects()].map((r) => r.right)); })()`);
+    const gap = await js(`(() => { const pre = document.querySelector('.code-block pre'); pre.scrollLeft = 1e5; document.querySelector('.copy').textContent = 'Copied'; const range = document.createRange(); range.selectNodeContents(pre.querySelector('code')); return document.querySelector('.copy').getBoundingClientRect().left - Math.max(...[...range.getClientRects()].map((r) => r.right)); })()`);
     assert.ok(gap >= 0, `overlap ${gap}`);
   });
 
@@ -286,6 +316,15 @@ try {
     assert.match(await js('navigator.clipboard.readText()'), /^sudo nft [\s\S]*echo second line$/);
     await sleep(1600);
     assert.equal(await label(), 'Copy');
+    assert.equal(await js(`document.querySelector('.copy').getAttribute('aria-label')`), 'Copy code');
+
+    // Every copy is announced, and an earlier copy's timer never cuts a later one short.
+    await js(`window.said = []; new MutationObserver(() => said.push(document.querySelector('[aria-live]').textContent)).observe(document.querySelector('[aria-live]'), { childList: true })`);
+    await js(`document.querySelectorAll('.copy')[0].click()`);
+    await sleep(1000);
+    await js(`document.querySelectorAll('.copy')[1].click()`);
+    await sleep(800);
+    assert.deepEqual(await js('said'), ['Copied', '', 'Copied']);
   });
 
   await check('toc: scroll-spy at the 120px line expands only the current branch', async () => {
@@ -346,6 +385,25 @@ try {
     await sleep(1500);
     assert.ok((await js('ys.size')) > 5, `the jump must really animate, saw ${await js('ys.size')} positions`);
     assert.deepEqual(await js('seen'), ['verifying-isolation']);
+  });
+
+  await check('toc: pressing another entry mid-jump neither flashes nor misses', async () => {
+    await open(LONG, 1440, 600);
+    await js('scrollTo(0, 200)'); // The tree is now stuck in place, so it stays under the pointer.
+    await sleep(150);
+    await js(`window.seen = []; new MutationObserver(() => { const a = document.querySelector('.toc [aria-current]'); const s = a ? a.hash.slice(1) : ''; if (seen.at(-1) !== s) seen.push(s); }).observe(document.querySelector('.toc'), { subtree: true, attributes: true, attributeFilter: ['aria-current'] })`);
+    const { x, y } = await js(`(() => { const r = document.querySelector('.toc-link[href="#address-plan"]').getBoundingClientRect(); return { x: r.left + 30, y: r.top + 10 }; })()`);
+    const mouse = (type) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    await clickLink('verifying-isolation');
+    await sleep(100);
+    await mouse('mousePressed');
+    const pressedAt = await js('scrollY');
+    await sleep(120);
+    assert.ok((await js('scrollY')) !== pressedAt, 'the press must land while the page is still moving');
+    await mouse('mouseReleased');
+    await sleep(1400);
+    assert.deepEqual(await js('seen'), ['verifying-isolation', 'address-plan']);
+    near(await js(`document.getElementById('address-plan').getBoundingClientRect().top`), 24, 'heading top');
   });
 
   await check('toc: clicking a section near the end keeps it current', async () => {
